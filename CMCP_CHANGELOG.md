@@ -1,5 +1,12 @@
 # CMCP orchestration journal
 
+## 2026-11-28 — Canonical consolidation
+
+- Accepted Host source 69108f94c91961caaead33eff46c9a971db357b7 is a descendant of canonical master c4f599f3de1abbc85cdd9e0993c2d33e4ba390e2. All 39 unique historical patch commits from the checkpoint and the local master are contained in that lineage. Historical no_user commits bb4d8247a32774085dee3a3e091ab5127f0e8ae4 and 6b3180b7d9cffbd8c76451cf0fd45ea66090e68a independently passed local git verify-commit with the existing trusted ED25519 key SHA256:zlyU4eEuMfpkkeumdtCNXeyuJs1IxdDZjAgGceKbLKs.
+- Ubuntu successor 1e8af7dc8d5708a07d223f480eaf48750a61b625 has unknown_key status, with no trusted principal on Windows. Its exact four-line migration correction was independently reviewed against PaymentEntity and reconstructed on the verified accepted source; original branch remains published and unchanged. Signed successor 7baad71f26f8232743a1df8e386c0a3800bd9019 retains byte-equivalent migration source and adds regression coverage. Three tests / 21 assertions passed using installed Host DBAL/ORM and offline SQL planning; no PostgreSQL connection or migration execution. Existing databases and already-recorded migration versions require separate schema admission.
+- Historical shared scanner branch 8caa1f3f9b5b9b3ff8cac6843be20cee9259cc59 recovered with immutable Console MCP workflow reference d1ec67af880013d4789047a5aba2bab37117e7a5; retain existing Composer security audit workflow. CI deferral is not a security pass.
+- Production baseline untouched. No persistent trust changes, force push or branch deletion.
+
 ## engine-20260912085103-paying-fb172b
 
 ### Iteration 1 — reconnaissance and baseline
