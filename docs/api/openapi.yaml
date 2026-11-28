@@ -1,13 +1,12 @@
 openapi: 3.0.3
 info:
   title: Payment API
-  version: 0.2.0
-  description: |
-    API contract for payment lifecycle operations.
+  version: 1.0.0
+  description: Canonical external HTTP contract for the Paying component.
 servers:
   - url: /
 security:
-  - BearerAuth: [ ]
+  - BearerAuth: []
 components:
   securitySchemes:
     BearerAuth:
@@ -17,14 +16,13 @@ components:
   schemas:
     Payment:
       type: object
-      required: [ id, status, amount, currency ]
+      required: [id, status, amount, currency]
       properties:
         id:
           type: string
           description: ULID payment identifier
         status:
           type: string
-          example: processing
         amount:
           type: string
           example: "12.50"
@@ -34,35 +32,9 @@ components:
         providerRef:
           type: string
           nullable: true
-          example: stripe_pi_123
-    ValidationError:
-      type: object
-      required: [ field, message ]
-      properties:
-        field:
-          type: string
-          example: amount
-        message:
-          type: string
-          example: Use decimal amount format like 50.00.
-    ValidationErrorResponse:
-      type: object
-      required: [ errors ]
-      properties:
-        errors:
-          type: array
-          items:
-            $ref: '#/components/schemas/ValidationError'
-    ErrorResponse:
-      type: object
-      required: [ error ]
-      properties:
-        error:
-          type: string
-          example: payment-not-found
     StartPaymentRequest:
       type: object
-      required: [ amount, currency, provider ]
+      required: [amount, currency, provider]
       properties:
         amount:
           type: string
@@ -72,91 +44,52 @@ components:
           example: USD
         provider:
           type: string
-          enum: [ internal, stripe, paypal ]
+          enum: [internal, stripe, paypal]
     CreatePaymentRequest:
       type: object
-      required: [ orderId, amountMinor, currency ]
+      required: [orderId, amountMinor, currency]
       properties:
         orderId:
           type: string
-          example: order-1001
         amountMinor:
           type: integer
           minimum: 1
-          example: 1250
         currency:
           type: string
-          example: USD
     RefundPaymentRequest:
       type: object
-      required: [ amount, provider ]
+      required: [amount, provider]
       properties:
         amount:
           type: string
           example: "10.00"
         provider:
           type: string
-          enum: [ internal, stripe, paypal ]
+          enum: [internal, stripe, paypal]
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
 paths:
-  /payment/start:
-    post:
-      summary: Start payment
-      security:
-        - BearerAuth: [ ]
-      parameters:
-        - in: header
-          name: Idempotency-Key
-          required: false
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/StartPaymentRequest'
+  /api/payment/doc/json:
+    get:
+      summary: Read the machine-readable OpenAPI document
+      security: []
       responses:
         '200':
-          description: Payment started
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [ payment, provider, status ]
-                properties:
-                  payment:
-                    type: string
-                  provider:
-                    type: string
-                  status:
-                    type: string
-                  providerRef:
-                    type: string
-                    nullable: true
-                  result:
-                    type: object
-                    additionalProperties: true
-        '400':
-          description: Invalid JSON body
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ValidationErrorResponse'
-        '401':
-          description: Missing or invalid bearer token
-        '403':
-          description: Missing payment:write scope
-        '422':
-          description: Validation failed
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ValidationErrorResponse'
+          description: OpenAPI document
+  /api/payment/doc:
+    get:
+      summary: Open the Swagger UI for the Payment API
+      security: []
+      responses:
+        '200':
+          description: Swagger UI
   /api/payments:
     post:
       summary: Create payment
-      security:
-        - BearerAuth: [ ]
       requestBody:
         required: true
         content:
@@ -171,26 +104,52 @@ paths:
               schema:
                 $ref: '#/components/schemas/Payment'
         '400':
-          description: Invalid JSON body
+          description: Invalid request
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ValidationErrorResponse'
-        '401':
-          description: Missing or invalid bearer token
-        '403':
-          description: Missing payment:write scope
-        '422':
-          description: Validation failed
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ValidationErrorResponse'
-  /api/payments/{id}/refund:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/payments/start:
     post:
-      summary: Refund payment
-      security:
-        - BearerAuth: [ ]
+      summary: Start provider payment flow
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: false
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartPaymentRequest'
+      responses:
+        '200':
+          description: Payment flow started
+        '400':
+          description: Invalid request
+  /api/payments/{id}:
+    get:
+      summary: Read payment
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Payment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+        '404':
+          description: Payment not found
+  /api/payments/refund/{id}:
+    post:
+      summary: Refund payment through the canonical plural API route
       parameters:
         - in: path
           name: id
@@ -206,63 +165,36 @@ paths:
       responses:
         '200':
           description: Payment refunded
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Payment'
-        '400':
-          description: Invalid JSON body
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ValidationErrorResponse'
-        '401':
-          description: Missing or invalid bearer token
-        '403':
-          description: Missing payment:write scope
         '404':
           description: Payment not found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '422':
-          description: Validation failed
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ValidationErrorResponse'
-  /payment/finalize/{id}:
+  /api/payment/refund/{id}:
     post:
-      summary: Finalize payment
-      security:
-        - BearerAuth: [ ]
+      summary: Refund payment through the compatibility singular API route
       parameters:
         - in: path
           name: id
           required: true
           schema:
             type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefundPaymentRequest'
       responses:
         '200':
-          description: Payment finalized
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Payment'
-        '401':
-          description: Missing or invalid bearer token
-        '403':
-          description: Missing payment:write scope
+          description: Payment refunded
         '404':
           description: Payment not found
+  /api/payment/metric:
+    get:
+      summary: Read payment metrics
+      responses:
+        '200':
+          description: Payment metrics snapshot
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '422':
-          description: Validation failed
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ValidationErrorResponse'
+                type: object
+                additionalProperties: true
